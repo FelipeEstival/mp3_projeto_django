@@ -28,9 +28,11 @@ __pycache__/
 # ========================
 # Arquivos de Upload (Mídia)
 # ========================
-# Ignora as imagens e arquivos que os usuários enviam no ambiente local
+# Ignora as imagens e arquivos que os usuários enviam/baixam no ambiente local
 media/
 media_root/
+mediafiles/*
+!mediafiles/.gitkeep
 
 # ========================
 # Arquivos Estáticos Coletados

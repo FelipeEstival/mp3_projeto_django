@@ -23,6 +23,12 @@
             min-height: 100vh;
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             color: var(--color-6);
+            display: flex;
+            flex-direction: column;
+        }
+
+        main {
+            flex: 1;
         }
 
         .navbar {
@@ -42,18 +48,19 @@
         }
 
         .main-card {
-            border: none;
             border-radius: 1.25rem;
             background-color: var(--color-2);
             border: 1px solid var(--color-3);
         }
 
-        .card-title {
+        .card-title,
+        .form-label {
             color: var(--color-6);
         }
 
-        .form-label {
-            color: var(--color-6);
+        .audio-meta {
+            color: var(--color-5);
+            font-size: 0.9rem;
         }
 
         .form-control {
@@ -82,7 +89,8 @@
             transition: all 0.25s ease;
         }
 
-        .btn-danger:hover {
+        .btn-danger:hover,
+        .btn-danger:focus {
             background-color: var(--color-5);
             border-color: var(--color-5);
             color: var(--color-1);
@@ -96,7 +104,8 @@
             transition: all 0.25s ease;
         }
 
-        .btn-success:hover {
+        .btn-success:hover,
+        .btn-success:focus {
             background-color: var(--color-6);
             border-color: var(--color-6);
             color: var(--color-1);
@@ -105,7 +114,20 @@
         .alert {
             background-color: var(--color-3);
             border: 1px solid var(--color-4);
+            border-left-width: 4px;
             color: var(--color-6);
+        }
+
+        .alert-success {
+            border-left-color: #4ade80;
+        }
+
+        .alert-danger {
+            border-left-color: #f87171;
+        }
+
+        .alert-warning {
+            border-left-color: #fbbf24;
         }
 
         .btn-close {
@@ -133,26 +155,34 @@
         footer {
             color: var(--color-5) !important;
         }
+
         #loading-screen {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(255, 255, 255, 0.8);
-            display: flex;
+            inset: 0;
+            background: rgba(6, 20, 27, 0.85);
+            backdrop-filter: blur(4px);
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
             justify-content: center;
             align-items: center;
             z-index: 9999;
+            color: var(--color-6);
         }
+
+        #loading-screen.is-active {
+            display: flex;
+        }
+
         .spinner {
-            border: 8px solid #f3f3f3;
-            border-top: 8px solid #3498db;
+            border: 6px solid var(--color-3);
+            border-top: 6px solid var(--color-5);
             border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            animation: spin 1s linear infinite;
+            width: 52px;
+            height: 52px;
+            animation: spin 0.9s linear infinite;
         }
+
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
@@ -161,16 +191,21 @@
 </head>
 <body>
 
+    <div id="loading-screen" role="status" aria-live="polite" aria-hidden="true">
+        <div class="spinner"></div>
+        <p class="mb-0 fw-semibold">Baixando áudio, aguarde...</p>
+    </div>
+
     <nav class="navbar navbar-dark shadow-sm">
         <div class="container">
             <span class="navbar-brand mb-0 h1">
                 <i class="fa-solid fa-music me-2"></i>Baixador de MP3
             </span>
             <div class="d-flex align-items-center">
-                <a class="text-white social-btn" href="https://github.com/FelipeEstival" target="_blank" title="GitHub">
+                <a class="text-white social-btn" href="https://github.com/FelipeEstival" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub">
                     <i class="fa-brands fa-github"></i>
                 </a>
-                <a class="text-white social-btn" href="https://www.linkedin.com/in/felipe-estival-b1231135a/" target="_blank" title="LinkedIn">
+                <a class="text-white social-btn" href="https://www.linkedin.com/in/felipe-estival-b1231135a/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="LinkedIn">
                     <i class="fa-brands fa-linkedin"></i>
                 </a>
             </div>
@@ -185,8 +220,17 @@
                 <section class="mb-4">
                     {% for message in messages %}
                     <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
-                        <i class="fa-solid fa-circle-info me-2"></i>{{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        {% if 'success' in message.tags %}
+                            <i class="fa-solid fa-circle-check me-2"></i>
+                        {% elif 'danger' in message.tags or 'error' in message.tags %}
+                            <i class="fa-solid fa-circle-exclamation me-2"></i>
+                        {% elif 'warning' in message.tags %}
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info me-2"></i>
+                        {% endif %}
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
                     </div>
                     {% endfor %}
                 </section>
@@ -198,14 +242,22 @@
                             <h2 class="card-title text-center mb-4">
                                 <i class="fa-brands fa-youtube text-danger me-2"></i>Insira aqui sua URL
                             </h2>
-                            <form method="POST">
+                            <form method="POST" id="download-form">
                                 {% csrf_token %}
                                 <div class="mb-3">
-                                    <label for="url" class="form-label fw-semibold">Youtube URL:</label>
-                                    <input type="text" class="form-control form-control-lg" id="url" name="url_digitada" value="{{ url_digitada }}" placeholder="https://www.youtube.com/watch?v=...">
+                                    <label for="url" class="form-label fw-semibold">URL do YouTube:</label>
+                                    <input
+                                        type="url"
+                                        class="form-control form-control-lg"
+                                        id="url"
+                                        name="url_digitada"
+                                        value="{{ url_digitada|default:'' }}"
+                                        placeholder="https://www.youtube.com/watch?v=..."
+                                        required
+                                    >
                                 </div>
-                                <button type="submit" class="btn btn-danger w-100 btn-lg">
-                                    <i class="fa-solid fa-download me-2"></i>Baixar audio
+                                <button type="submit" id="submit-btn" class="btn btn-danger w-100 btn-lg">
+                                    <i class="fa-solid fa-download me-2"></i>Baixar áudio
                                 </button>
                             </form>
                         </div>
@@ -216,17 +268,25 @@
                 <section>
                     <div class="card main-card shadow-lg">
                         <div class="card-body p-4 p-md-5">
-                            <h5 class="card-title mb-3">
+                            <h5 class="card-title mb-2">
                                 <i class="fa-solid fa-headphones me-2"></i>Seu áudio está pronto!
                             </h5>
-                            <audio controls class="mb-3">
-                                <source src="/media/audiobaixado.m4a">
+                            {% if audio_baixado.titulo %}
+                            <p class="mb-1 fw-semibold text-break">{{ audio_baixado.titulo }}</p>
+                            {% endif %}
+                            {% if audio_baixado.autor or audio_baixado.duracao_formatada %}
+                            <p class="audio-meta mb-3">
+                                {% if audio_baixado.autor %}{{ audio_baixado.autor }}{% endif %}
+                                {% if audio_baixado.autor and audio_baixado.duracao_formatada %} &bull; {% endif %}
+                                {% if audio_baixado.duracao_formatada %}{{ audio_baixado.duracao_formatada }}{% endif %}
+                            </p>
+                            {% endif %}
+                            <audio controls preload="metadata" class="mb-3">
+                                <source src="{% url 'servir_audio' audio_baixado.nome_arquivo %}" type="{{ audio_baixado.mime_type }}">
                                 Seu navegador não suporta o elemento de áudio.
                             </audio>
-                            <a href="/media/audiobaixado.m4a" download="audiobaixado.m4a" class="d-block">
-                                <button type="button" class="btn btn-success w-100">
-                                    <i class="fa-solid fa-file-arrow-down me-2"></i>Download
-                                </button>
+                            <a href="{% url 'baixar_arquivo' audio_baixado.nome_arquivo %}" class="btn btn-success w-100">
+                                <i class="fa-solid fa-file-arrow-down me-2"></i>Baixar arquivo
                             </a>
                         </div>
                     </div>
@@ -241,7 +301,30 @@
         <small>&copy; {% now "Y" %} Baixador de MP3</small>
     </footer>
 
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const form = document.getElementById('download-form');
+            const loadingScreen = document.getElementById('loading-screen');
+            const submitBtn = document.getElementById('submit-btn');
+
+            if (form && loadingScreen && submitBtn) {
+                form.addEventListener('submit', function () {
+                    if (!form.checkValidity()) {
+                        return;
+                    }
+                    loadingScreen.classList.add('is-active');
+                    loadingScreen.setAttribute('aria-hidden', 'false');
+                    submitBtn.disabled = true;
+                });
+
+                window.addEventListener('pageshow', function () {
+                    loadingScreen.classList.remove('is-active');
+                    loadingScreen.setAttribute('aria-hidden', 'true');
+                    submitBtn.disabled = false;
+                });
+            }
+        })();
+    </script>
 </body>
 </html>
